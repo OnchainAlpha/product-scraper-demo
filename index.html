@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Product scraper demo | Wirebrain</title>
+    <meta
+      name="description"
+      content="Extract product names, SKUs and prices from sample store cards and identify incomplete listings. Try the independent JavaScript demo in your browser without signing in."
+    />
+    <link rel="stylesheet" href="demo.css" />
+    <script src="model.js"></script>
+    <style>
+      :root {
+        --accent: #ffba86;
+      }
+      .grid {
+        margin-top: 24px;
+      }
+      label {
+        color: var(--subtle);
+        margin: 16px 0 6px;
+        justify-content: space-between;
+        font-size: 15px;
+      }
+      .row {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button {
+        border: 1px solid var(--line);
+        padding: 6px 12px;
+      }
+      button:disabled {
+        opacity: 0.55;
+        cursor: default;
+      }
+      input:not([type="checkbox"]),
+      textarea,
+      select {
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 10px 12px;
+        font: inherit;
+        color: inherit;
+        cursor: auto;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 110px;
+      }
+      pre {
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        line-height: 1.55;
+        border-radius: 8px;
+        background: var(--bg);
+        border: 1px solid var(--line);
+        padding: 14px;
+        color: var(--accent);
+      }
+      .big {
+        font-size: clamp(24px, 3vw, 34px);
+        line-height: 1.15;
+        color: var(--accent);
+        letter-spacing: -0.03em;
+        margin: 15px 0;
+        overflow-wrap: anywhere;
+      }
+      .line {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        flex-wrap: wrap;
+        border-top: 1px solid var(--line);
+        padding: 10px 0;
+        font-size: 15px;
+      }
+      .line strong {
+        color: var(--accent);
+      }
+      small {
+        font-size: 14px;
+        color: var(--subtle);
+      }
+      .line {
+        overflow-wrap: anywhere;
+        min-width: 0;
+      }
+      .line > * {
+        min-width: 0;
+      }
+      .line strong {
+        font: 14px var(--mono);
+      }
+      textarea {
+        font: 14px/1.45 var(--mono);
+      }
+      .empty {
+        margin: 18px 0;
+      }
+      .save {
+        margin-top: 16px;
+        justify-content: space-between;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        flex-wrap: wrap;
+      }
+      .save a {
+        font-size: 14px;
+        color: var(--accent);
+      }
+      #rows {
+        max-height: 420px;
+        overflow: auto;
+      }
+      #rows p:first-child {
+        border-top: none;
+      }
+      #issues {
+        font-size: 14px;
+        margin-top: 12px;
+        color: var(--warm);
+        overflow-wrap: anywhere;
+      }
+      #result {
+        overflow-wrap: anywhere;
+      }
+      .line {
+        display: block;
+      }
+      .line strong {
+        display: block;
+        margin-top: 3px;
+      }
+      #rows p.flag strong {
+        color: #ffb4bc;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <a class="brand" href="https://wirebrain.onchainbureau.com/">
+          <svg
+            aria-hidden="true"
+            xmlns="http://www.w3.org/2000/svg"
+            viewBox="0 0 16 16"
+            width="32"
+            height="32"
+          >
+            <rect width="16" height="16" fill="#07090B" />
+            <path
+              fill="#F3F2ED"
+              d="M8,2L10.25,2C11.955,2 13,3.045 13,4.75L13,6.25L11.75,7.5L14,9L14,11.25C14,12.955 12.955,14 11.25,14L8,14ZM4.75,2L6,2L6,14L4.75,14C3.045,14 2,12.955 2,11.25L2,4.75C2,3.045 3.045,2 4.75,2Z"
+            />
+          </svg>
+          Wirebrain <span>by Onchain Bureau</span>
+        </a>
+        <span class="tag">Product data / Demo</span>
+      </header>
+      <h1>Which listings <em>need a fix?</em></h1>
+      <p class="lead">
+        Try a product scraper on fictional store cards. Extract SKUs and prices, then spot missing
+        prices and duplicate identifiers before creating a catalog.
+      </p>
+      <noscript>Turn on JavaScript to try the example.</noscript>
+      <section class="grid">
+        <article>
+          <div class="row">
+            <h2>Product cards</h2>
+            <button id="reset">Reset</button>
+          </div>
+          <label for="source">Name, SKU and price · One card per block</label
+          ><textarea rows="9" maxlength="16000" id="source" spellcheck="false">
+Field notebook
+SKU NB-01
+$12.50
+
+Sketch pad
+SKU SP-02
+$9.00
+
+Sketch pad, blue
+SKU SP-02
+$10.50
+
+Canvas pouch
+SKU CP-03
+
+Pencil set
+SKU PS-04
+$6.25</textarea
+          ><label for="valid"
+            >Show only import-ready items<input type="checkbox" id="valid"
+          /></label>
+        </article>
+        <article>
+          <h2>Catalog audit</h2>
+          <div class="big" id="ready"></div>
+          <div class="bar"><b id="share"></b></div>
+          <p class="math" id="audit"></p>
+          <div id="rows"></div>
+          <p id="issues"></p>
+          <div class="save">
+            <small>Fictional examples · Local only</small
+            ><a id="download" download="product-scraper-demo.json" hidden>Download JSON ↓</a>
+          </div>
+        </article>
+      </section>
+      <p class="result" id="result" role="status"></p>
+      <p class="note">
+        Each card starts with a product name followed by SKU and its code on the second line. Use a
+        dollar price on the third line. Codes are compared without case and every repeated code is
+        flagged. This Wirebrain demo reads only the text here. No live requests.
+      </p>
+    </main>
+    <footer>
+      <p>
+        Want the rest of the code?
+        <a href="mailto:info@onchainbureau.com?subject=GitHub%20%2F%20product-scraper-demo"
+          >Email Onchain Bureau</a
+        >
+        or ask about joining <a href="https://t.me/web3bdhub">Web3 BD Hub</a> by referral.
+      </p>
+      <a href="https://onchainalpha.github.io/onchain-bureau-demos/">Browse all demos ↗</a>
+    </footer>
+    <script>
+      const get = (id) => document.getElementById(id);
+      const show = (id, text) => {
+        get(id).textContent = text;
+      };
+      function line(parent, label, value) {
+        const row = document.createElement("p"),
+          other = document.createElement("strong");
+        row.className = "line";
+        other.textContent = value;
+        row.append(label, other);
+        get(parent).append(row);
+      }
+      let previousUrl;
+      function present(data) {
+        const rows = get("rows");
+        rows.replaceChildren();
+        const link = get("download");
+        if (previousUrl) URL.revokeObjectURL(previousUrl);
+        link.hidden = data.rows.length === 0;
+        if (data.rows.length) {
+          previousUrl = URL.createObjectURL(
+            new Blob([JSON.stringify(data.rows, null, 2)], { type: "application/json" }),
+          );
+          link.href = previousUrl;
+        } else {
+          link.removeAttribute("href");
+          const p = document.createElement("p");
+          p.className = "empty";
+          p.textContent = "No matching rows. Change the filter or reset the sample.";
+          rows.append(p);
+        }
+        show(
+          "issues",
+          data.invalid.length
+            ? "Check the format of " +
+                data.invalid.map((i) => "record " + i).join(", ") +
+                ". These records were skipped."
+            : "",
+        );
+      }
+
+      function render() {
+        const data = calculate(get("source").value, get("valid").checked);
+        present(data);
+        show("ready", data.ready + " of " + data.total + " ready");
+        get("share").style.width = (data.total ? (100 * data.ready) / data.total : 0) + "%";
+        show("audit", data.total - data.ready + " cards need review");
+        for (const row of data.rows) {
+          const price = row.cents === null ? "—" : "$" + (row.cents / 100).toFixed(2);
+          line(
+            "rows",
+            row.name + " · " + row.sku,
+            price + (row.reasons.length ? " · " + row.reasons.join(", ") : " · Ready"),
+          );
+          if (row.reasons.length) get("rows").lastChild.classList.add("flag");
+        }
+        show(
+          "result",
+          "Showing " +
+            data.rows.length +
+            (data.rows.length === 1 ? " product. " : " products. ") +
+            data.ready +
+            (data.ready === 1 ? " has" : " have") +
+            " a unique SKU and a readable price. Export includes only the rows shown.",
+        );
+      }
+      for (const input of document.querySelectorAll("input,textarea,select"))
+        input.addEventListener("input", render);
+      get("reset").addEventListener("click", () => {
+        for (const input of document.querySelectorAll("input,textarea,select")) {
+          if (input.tagName === "SELECT") input.selectedIndex = 0;
+          else if (input.type === "checkbox") input.checked = input.defaultChecked;
+          else input.value = input.defaultValue;
+        }
+        render();
+      });
+      render();
+    </script>
+  </body>
+</html>
